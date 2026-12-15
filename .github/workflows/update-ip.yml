@@ -46,10 +46,3 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-      - name: 提交更新结果
-        run: |
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add best_ips.txt
-          git diff --staged --quiet || git commit -m "自动更新优选IP"
-          git push
