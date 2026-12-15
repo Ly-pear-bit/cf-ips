@@ -1,0 +1,53 @@
+name: 自动更新优选IP
+on:
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装依赖
+        run: sudo apt-get update && sudo apt-get install -y curl python3 python3-pip && pip3 install tqdm
+      - name: 生成配置文件
+        run: |
+          cat > .env <<'EOF'
+          DEFAULT_MODE="cloud"
+          USE_GH="true"
+          USE_R2="false"
+          USE_TG="false"
+          USE_MAIL="false"
+          INPUT_URL="https://ips.gaoji.uk/ips.txt"
+          DOWNLOAD_TIMEOUT=60
+          MAX_NODES=1000000
+          TCP_WORKERS=400
+          TCP_TIMEOUT=1.5
+          SPEED_WORKERS=12
+          SPEED_TIMEOUT=6.0
+          SPEED_MIN=5.0
+          SPEED_PROCESS_BUFFER=16.0
+          TOP_PER_REGION=10
+          GH_SYNC_MODE="api"
+          GH_OWNER="Ly-pear-bit"
+          GH_REPO_NAME="cf-ips"
+          GH_USE_PROXY="false"
+          GH_PROXY_DOMAIN=""
+          USE_PROXY="false"
+          LOCAL_USE_PROXY="false"
+          LOCAL_PROXY_ADDR=""
+          EOF
+          echo "GH_TOKEN=\"${{ secrets.GH_TOKEN }}\"" >> .env
+      - name: 运行优选脚本
+        run: bash auto.sh
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      - name: 提交更新结果
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add best_ips.txt
+          git diff --staged --quiet || git commit -m "自动更新优选IP"
+          git push
